@@ -1,0 +1,324 @@
+<title>Guerra dos Estados</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style id="css">
+/* Layout: mapa tático em tela cheia; comando no topo, contagem e ações no rodapé, painéis sobem de baixo */
+:root{
+  --night:#141a12;--night-2:#1c2418;--grid:rgba(222,206,150,.07);
+  --land-1:#6a6f45;--land-2:#5a683c;--land-3:#797451;--land-4:#4d5835;
+  --line:#232a1b;--sand:#ecdfb3;--sand-dim:#b9ad86;--brass:#e0aa2e;--blood:#c2412a;
+  --panel:#202a1c;--panel-edge:#3a4630;
+  --f-display:"Black Ops One","Impact","Arial Black",sans-serif;
+  --f-ui:"Barlow Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{background:var(--night);color:var(--sand);font-family:var(--f-ui);font-size:16px;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#root{position:fixed;inset:0}
+canvas#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+canvas#map.drag{cursor:grabbing}
+.top{position:absolute;left:0;right:0;top:0;padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;background:linear-gradient(var(--night) 0%,rgba(20,26,18,.75) 55%,rgba(20,26,18,0) 100%);padding-bottom:28px}
+.top>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;width:100%;max-width:560px}
+h1{margin:0;font-family:var(--f-display);font-weight:400;font-size:clamp(26px,7.4vw,40px);line-height:1;letter-spacing:.02em;color:var(--sand);text-shadow:0 2px 0 #000;flex:1;text-wrap:balance}
+h1 em{font-style:normal;color:var(--brass)}
+.round{width:44px;height:44px;flex:none;border-radius:50%;border:2px solid var(--sand);background:var(--panel);color:var(--sand);font:700 20px var(--f-ui);display:grid;place-items:center;cursor:pointer}
+.search{display:flex;gap:8px;width:100%;max-width:560px}
+.search input{flex:1;min-width:0;height:48px;border-radius:6px;border:2px solid var(--sand);background:var(--night-2);color:var(--sand);padding:0 14px;font:600 18px var(--f-ui);letter-spacing:.02em}
+.search input::placeholder{color:var(--sand-dim)}
+.btn{height:48px;padding:0 18px;border-radius:6px;border:2px solid #000;background:var(--brass);color:#1a1405;font:700 18px var(--f-ui);text-transform:uppercase;letter-spacing:.08em;cursor:pointer;box-shadow:0 3px 0 #000}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+.btn.ghost{background:var(--panel);color:var(--sand);border-color:var(--sand)}
+.btn.danger{background:var(--blood);color:#fff}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.zoom{position:absolute;right:max(16px,calc(env(safe-area-inset-right,0px) + 12px));bottom:calc(env(safe-area-inset-bottom,0px) + 150px);display:flex;flex-direction:column;gap:10px}
+.bottom{position:absolute;left:0;right:0;bottom:0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;background:linear-gradient(rgba(20,26,18,0),rgba(20,26,18,.85) 45%,var(--night));padding-top:30px}
+.bottom>*{pointer-events:auto}
+.tally{font:700 20px var(--f-ui);letter-spacing:.03em;text-align:center;text-shadow:0 2px 0 #000;font-variant-numeric:tabular-nums}
+.tally b{font-family:var(--f-display);font-weight:400;color:var(--brass)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.chip{height:40px;padding:0 16px;border-radius:4px;border:2px solid var(--sand);background:var(--panel);color:var(--sand);font:700 16px var(--f-ui);text-transform:uppercase;letter-spacing:.1em;cursor:pointer}
+.chip.hot{background:var(--brass);color:#1a1405;border-color:#000}
+.sheet-wrap{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{width:100%;max-width:560px;max-height:78%;overflow:auto;background:var(--panel);border-top:3px solid var(--brass);border-radius:10px 10px 0 0;padding-block:18px calc(env(safe-area-inset-bottom,0px) + 22px);padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.sheet h2{margin:0 0 4px;font:400 26px var(--f-display);letter-spacing:.02em;text-wrap:balance}
+.sheet .eyebrow{font:700 13px var(--f-ui);letter-spacing:.18em;text-transform:uppercase;color:var(--brass)}
+.sheet p{line-height:1.45;color:var(--sand);max-width:62ch;margin:10px 0}
+.sheet .x{float:right;margin:-4px -4px 0 8px}
+.rows{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column}
+.rows li{display:grid;grid-template-columns:2.2em 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--panel-edge);font:600 18px var(--f-ui)}
+.rows li .n{font-family:var(--f-display);color:var(--sand-dim);font-variant-numeric:tabular-nums}
+.rows li .v{font-variant-numeric:tabular-nums;color:var(--brass)}
+.rows li.out{opacity:.45}
+.rows li .who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rows li button{font:inherit}
+.tag{display:inline-block;font:700 12px var(--f-ui);letter-spacing:.14em;text-transform:uppercase;padding:2px 6px;border-radius:3px;background:var(--brass);color:#1a1405;margin-left:6px;vertical-align:2px}
+.tag.red{background:var(--blood);color:#fff}
+.form{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.form label{font:700 13px var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--sand-dim)}
+.form input,.form textarea,.form select{width:100%;box-sizing:border-box;border-radius:6px;border:2px solid var(--panel-edge);background:var(--night);color:var(--sand);padding:10px 12px;font:600 18px var(--f-ui)}
+.form textarea{min-height:120px;resize:vertical}
+.sugg{display:flex;flex-direction:column;border:2px solid var(--panel-edge);border-radius:6px;overflow:hidden}
+.sugg button{background:var(--night-2);color:var(--sand);border:0;border-bottom:1px solid var(--panel-edge);text-align:left;padding:10px 12px;font:600 17px var(--f-ui);cursor:pointer}
+.row2{display:flex;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tabs .chip{height:36px;font-size:14px}
+.toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 150px);transform:translateX(-50%);background:var(--sand);color:#1a1405;font:700 17px var(--f-ui);padding:10px 16px;border-radius:6px;box-shadow:0 4px 0 #000;z-index:30;max-width:calc(100% - 40px);text-align:center}
+.small{font-size:14px;color:var(--sand-dim)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<div id="root"></div>
+<script type="application/json" id="geo">/*GEO*/</script>
+<script type="application/json" id="state">/*STATE*/</script>
+<script id="app-js">
+(function(){
+"use strict";
+var RESET=':root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}';
+var GEO=JSON.parse(document.getElementById('geo').textContent);
+var STATE=JSON.parse(document.getElementById('state').textContent||'{"soldiers":[]}');
+if(!STATE.soldiers)STATE.soldiers=[];
+var UFS=Object.keys(GEO.states);
+var K=Math.cos(14*Math.PI/180);
+function px(lng){return lng*K}
+function norm(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9@_. ]/g,' ').replace(/\s+/g,' ').trim()}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+/* ---------- índice de cidades ---------- */
+var CITY={};var CITYLIST=[];
+UFS.forEach(function(uf){(GEO.cities[uf]||[]).forEach(function(c){var o={name:c[0],uf:uf,lat:c[1],lng:c[2],cap:c[3],key:norm(c[0])};CITY[uf+'|'+o.key]=o;CITYLIST.push(o)})});
+function findCity(name,uf){var k=norm(name);if(uf){return CITY[uf.toUpperCase()+'|'+k]||null}var m=CITYLIST.filter(function(c){return c.key===k});return m.length===1?m[0]:(m.find(function(c){return c.cap})||m[0]||null)}
+
+/* ---------- geometria dos estados ---------- */
+var SHAPES={};var CENTER={};
+UFS.forEach(function(uf,i){var p=new Path2D();var best=null,bestA=0;
+  GEO.states[uf].r.forEach(function(r){var a=0,cx=0,cy=0;for(var j=0;j<r.length;j+=2){var x=px(r[j]),y=-r[j+1];if(j===0)p.moveTo(x,y);else p.lineTo(x,y)}p.closePath();
+    var n=r.length/2,sx=0,sy=0,minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;for(var j=0;j<r.length;j+=2){sx+=px(r[j]);sy+=-r[j+1];minx=Math.min(minx,px(r[j]));maxx=Math.max(maxx,px(r[j]));miny=Math.min(miny,-r[j+1]);maxy=Math.max(maxy,-r[j+1])}
+    a=(maxx-minx)*(maxy-miny);if(a>bestA){bestA=a;best={x:sx/n,y:sy/n,minx:minx,maxx:maxx,miny:miny,maxy:maxy}}});
+  SHAPES[uf]=p;CENTER[uf]=best;});
+var NUDGE={GO:[0,-0.6],DF:[0.4,0.15],RN:[0.2,0],PB:[0.4,0.1],PE:[0.6,0],AL:[0.3,0.1],SE:[0.25,0.1],ES:[0.1,0],RJ:[0,0.1],SC:[0.3,0]};
+Object.keys(NUDGE).forEach(function(u){if(CENTER[u]){CENTER[u].x+=NUDGE[u][0];CENTER[u].y+=NUDGE[u][1]}});
+var LANDS=['--land-1','--land-2','--land-3','--land-4'];
+var cs=getComputedStyle(document.documentElement);
+function V(n){return cs.getPropertyValue(n).trim()}
+var COLORS={};UFS.forEach(function(uf,i){COLORS[uf]=V(LANDS[(i*3+uf.charCodeAt(1))%4])});
+
+/* ---------- derivados: bases, capitães, ranking ---------- */
+var BASES=[],BYUF={},BASEKEY={};
+function derive(){BASES=[];BYUF={};BASEKEY={};UFS.forEach(function(u){BYUF[u]=0});
+  var sorted=STATE.soldiers.slice().sort(function(a,b){return a.t-b.t});
+  sorted.forEach(function(s){var k=s.uf+'|'+norm(s.c);var b=BASEKEY[k];
+    if(!b){var c=CITY[k];if(!c)return;b={key:k,city:c,members:[]};BASEKEY[k]=b;BASES.push(b)}
+    b.members.push(s);BYUF[s.uf]=(BYUF[s.uf]||0)+1});
+  BASES.sort(function(a,b){return b.members.length-a.members.length});}
+derive();
+
+/* ---------- interface ---------- */
+var root=document.getElementById('root');
+root.innerHTML='<canvas id="map" aria-label="Mapa da guerra dos estados"></canvas>'+
+'<div class="top"><div class="brand"><h1>Guerra dos <em>Estados</em></h1><button class="round" id="help" aria-label="Como funciona">?</button></div>'+
+'<form class="search" id="sf"><input id="q" autocomplete="off" placeholder="@, cidade ou estado" aria-label="Procurar soldado, cidade ou estado"><button class="btn" type="submit">Marchar</button></form></div>'+
+'<div class="zoom"><button class="round" id="zin" aria-label="Aproximar">+</button><button class="round" id="zout" aria-label="Afastar">−</button><button class="round" id="zfit" aria-label="Ver o Brasil inteiro">⌖</button></div>'+
+'<div class="bottom"><div class="tally" id="tally"></div><div class="chips" id="chips"></div></div>'+
+'<div id="sheet" class="sheet-wrap" hidden></div><div id="toast" class="toast" hidden></div>';
+var cv=document.getElementById('map'),ctx=cv.getContext('2d');
+var sheetEl=document.getElementById('sheet');
+var EDIT=false,ART=null;
+function renderChips(){
+  var h='<button class="chip hot" data-a="rank">Ranking</button><button class="chip" data-a="bases">Bases</button><button class="chip" data-a="rules">Regras</button>';
+  if(EDIT)h+='<button class="chip hot" data-a="enlist">+ Alistar</button>';
+  document.getElementById('chips').innerHTML=h;}
+function renderTally(){var n=STATE.soldiers.length,alive=UFS.filter(function(u){return BYUF[u]>0}).length;
+  document.getElementById('tally').innerHTML=n?'<b>'+n.toLocaleString('pt-BR')+'</b> soldados em <b>'+BASES.length.toLocaleString('pt-BR')+'</b> bases · <b>'+alive+'</b>/27 estados na guerra':'Nenhum soldado alistado ainda · comente sua cidade no reel';}
+renderChips();renderTally();
+document.getElementById('chips').addEventListener('click',function(e){var a=e.target.closest('[data-a]');if(!a)return;var k=a.dataset.a;
+  if(k==='rank')openRank();else if(k==='bases')openBases();else if(k==='rules')openRules();else if(k==='enlist')openEnlist();});
+document.getElementById('help').onclick=openRules;
+var toastT;function toast(m){var t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},2600)}
+function openSheet(html){sheetEl.innerHTML='<div class="sheet" role="dialog">'+'<button class="round x" data-close aria-label="Fechar">✕</button>'+html+'</div>';sheetEl.hidden=false}
+function closeSheet(){sheetEl.hidden=true;sheetEl.innerHTML='';SEL=null;draw()}
+sheetEl.addEventListener('click',function(e){if(e.target===sheetEl||e.target.closest('[data-close]'))closeSheet()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!sheetEl.hidden)closeSheet()});
+
+function openRules(){openSheet('<div class="eyebrow">Ordem do dia</div><h2>Só um estado vai sobrar</h2>'+
+'<p>O Brasil entrou em guerra contra ele mesmo. Os 27 estados lutam entre si e, no fim, só um continua de pé.</p>'+
+'<p><b>Como se alistar:</b> comente no reel a sua <b>cidade e estado</b>. Você ganha um soldado e uma barraca na base da sua cidade.</p>'+
+'<p><b>Capitão:</b> o primeiro a comentar de cada cidade vira o capitão da base militar. A barraca dele fica no centro, com a bandeira.</p>'+
+'<p><b>Força do estado:</b> cada soldado conta. Os estados com mais soldados lideram o ranking. Estado sem tropas está fora de combate.</p>')}
+
+function openRank(){var list=UFS.slice().sort(function(a,b){return (BYUF[b]-BYUF[a])||GEO.states[a].n.localeCompare(GEO.states[b].n)});
+  var top=BYUF[list[0]];
+  var h='<div class="eyebrow">Placar da guerra</div><h2>Ranking dos estados</h2><ul class="rows">';
+  list.forEach(function(u,i){var n=BYUF[u];h+='<li class="'+(n?'':'out')+'"><span class="n">'+(i+1)+'</span><button class="who" style="all:unset;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-uf="'+u+'">'+esc(GEO.states[u].n)+(n&&n===top&&i===0?'<span class="tag">liderando</span>':'')+(!n?'<span class="tag red">sem tropas</span>':'')+'</button><span class="v">'+n+'</span></li>'});
+  openSheet(h+'</ul>');
+  sheetEl.querySelectorAll('[data-uf]').forEach(function(b){b.onclick=function(){var u=b.dataset.uf;closeSheet();fitState(u)}});}
+
+function openBases(){var h='<div class="eyebrow">Bases militares</div><h2>Maiores bases</h2>';
+  if(!BASES.length){openSheet(h+'<p>Nenhuma base montada ainda. A primeira pessoa de cada cidade a comentar no reel vira capitão.</p>');return}
+  h+='<ul class="rows">';BASES.slice(0,60).forEach(function(b,i){h+='<li><span class="n">'+(i+1)+'</span><button class="who" style="all:unset;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-k="'+esc(b.key)+'">'+esc(b.city.name)+' – '+b.city.uf+' <span class="small">★ '+esc(b.members[0].h)+'</span></button><span class="v">'+b.members.length+'</span></li>'});
+  openSheet(h+'</ul>');sheetEl.querySelectorAll('[data-k]').forEach(function(btn){btn.onclick=function(){var b=BASEKEY[btn.dataset.k];flyTo(b.city,9);openBase(b)}});}
+
+function openBase(b){SEL=b.key;var h='<div class="eyebrow">Base militar · '+esc(GEO.states[b.city.uf].n)+'</div><h2>'+esc(b.city.name)+'</h2><p class="small">'+b.members.length+' '+(b.members.length===1?'soldado':'soldados')+' acampados</p><ul class="rows">';
+  b.members.forEach(function(s,i){h+='<li><span class="n">'+(i+1)+'</span><span class="who">'+esc(s.h)+(i===0?'<span class="tag">capitão</span>':'')+'</span>'+(EDIT?'<button class="btn ghost" style="height:34px;padding:0 10px;font-size:13px" data-del="'+esc(s.id)+'">Dispensar</button>':'<span></span>')+'</li>'});
+  openSheet(h+'</ul>');draw();
+  sheetEl.querySelectorAll('[data-del]').forEach(function(btn){btn.onclick=function(){if(btn.dataset.sure){removeSoldier(btn.dataset.del)}else{btn.dataset.sure='1';btn.textContent='Confirmar';btn.classList.add('danger')}}});}
+
+/* ---------- alistamento (só quem edita) ---------- */
+function parseLine(line){var t=line.trim();if(!t)return null;
+  var m=t.match(/(@[\w.]+)/);var h=m?m[1]:null;var rest=m?t.replace(m[1],' '):t;
+  rest=rest.replace(/[,;:|–—]/g,' - ');var parts=rest.split(/\s+-\s+|\/|\s{2,}/).map(function(x){return x.trim()}).filter(Boolean);
+  var uf=null,name=null;
+  var ufm=rest.match(/\b([A-Za-z]{2})\s*$/);if(ufm&&GEO.states[ufm[1].toUpperCase()]){uf=ufm[1].toUpperCase();rest=rest.slice(0,ufm.index)}
+  if(!uf){for(var i=0;i<UFS.length;i++){var sn=norm(GEO.states[UFS[i]].n);var nr=norm(rest);if(nr.endsWith(' '+sn)){uf=UFS[i];rest=nr.slice(0,nr.length-sn.length);break}}}
+  name=rest.replace(/ - /g,' ').replace(/\s+/g,' ').trim();
+  var c=findCity(name,uf);return {h:h,raw:t,city:c}}
+function openEnlist(){openSheet('<div class="eyebrow">Quartel-general</div><h2>Alistar soldados</h2>'+
+'<div class="tabs"><button class="chip hot" data-t="one">Um soldado</button><button class="chip" data-t="many">Vários de uma vez</button></div>'+
+'<form class="form" id="f1"><label for="eh">@ do Instagram</label><input id="eh" placeholder="@nome.da.pessoa" autocomplete="off" required>'+
+'<label for="ec">Cidade</label><input id="ec" placeholder="Comece a digitar a cidade" autocomplete="off" required><div class="sugg" id="es" hidden></div>'+
+'<p class="small" id="ep">Escolha a cidade na lista para confirmar o estado.</p><div class="row2"><button class="btn" type="submit">Alistar</button></div></form>'+
+'<form class="form" id="f2" hidden><label for="eb">Cole os comentários, um por linha</label><textarea id="eb" placeholder="@joao.silva Campinas - SP&#10;@maria_r, Recife PE&#10;@caio Belo Horizonte, Minas Gerais"></textarea>'+
+'<p class="small">Cada linha precisa do @, da cidade e do estado (sigla ou nome).</p><div class="row2"><button class="btn" type="submit">Alistar todos</button></div><div id="er"></div></form>');
+  var picked=null;var f1=document.getElementById('f1'),f2=document.getElementById('f2');
+  sheetEl.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){sheetEl.querySelectorAll('[data-t]').forEach(function(x){x.classList.toggle('hot',x===b)});f1.hidden=b.dataset.t!=='one';f2.hidden=b.dataset.t!=='many'}});
+  var ec=document.getElementById('ec'),es=document.getElementById('es'),ep=document.getElementById('ep');
+  ec.oninput=function(){picked=null;var q=norm(ec.value);ep.textContent='Escolha a cidade na lista para confirmar o estado.';if(q.length<2){es.hidden=true;return}
+    var r=CITYLIST.filter(function(c){return c.key.indexOf(q)===0}).slice(0,6);if(r.length<6)r=r.concat(CITYLIST.filter(function(c){return c.key.indexOf(q)>0}).slice(0,6-r.length));
+    es.innerHTML=r.map(function(c,i){return '<button type="button" data-i="'+i+'">'+esc(c.name)+' – '+c.uf+'</button>'}).join('');es.hidden=!r.length;
+    es.querySelectorAll('button').forEach(function(b){b.onclick=function(){picked=r[+b.dataset.i];ec.value=picked.name+' – '+picked.uf;es.hidden=true;ep.textContent='Estado: '+GEO.states[picked.uf].n}})};
+  f1.onsubmit=function(e){e.preventDefault();var h=document.getElementById('eh').value.trim();if(!h){return}if(h[0]!=='@')h='@'+h;
+    if(!picked){ep.textContent='Toque numa cidade da lista antes de alistar.';return}
+    addSoldiers([{h:h,city:picked}])};
+  f2.onsubmit=function(e){e.preventDefault();var lines=document.getElementById('eb').value.split('\n');var ok=[],bad=[];
+    lines.forEach(function(l){var p=parseLine(l);if(!p)return;if(p.h&&p.city)ok.push(p);else bad.push(p.raw)});
+    var er=document.getElementById('er');
+    er.innerHTML=bad.length?'<p class="small" style="color:var(--blood)">Não entendi '+bad.length+' linha(s): '+bad.map(esc).join(' · ')+'</p>':'';
+    if(ok.length)addSoldiers(ok,bad.length)};}
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function addSoldiers(list,badCount){var now=Date.now();var added=0,dup=0;
+  var have={};STATE.soldiers.forEach(function(s){have[norm(s.h)]=1});
+  var next=STATE.soldiers.slice();
+  list.forEach(function(p,i){var k=norm(p.h);if(have[k]){dup++;return}have[k]=1;next.push({id:uid(),h:p.h,c:p.city.name,uf:p.city.uf,t:now+i});added++});
+  if(!added){toast(dup?'Esse @ já está alistado.':'Nada para alistar.');return}
+  save({soldiers:next},added+' alistado(s)'+(dup?' · '+dup+' repetido(s)':''));}
+function removeSoldier(id){save({soldiers:STATE.soldiers.filter(function(s){return s.id!==id})},'Soldado dispensado')}
+
+function buildDoc(state){var css=document.getElementById('css').textContent,app=document.getElementById('app-js').textContent,geo=document.getElementById('geo').textContent;
+  var st=JSON.stringify(state).replace(/<\//g,'<\\/');
+  return '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+RESET+'</style></head><body>'+
+  '<title>Guerra dos Estados</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@500;600;700&display=swap">\n'+
+  '<style id="css">'+css+'</style>\n<div id="root"></div>\n<script type="application/json" id="geo">'+geo+'<\/script>\n<script type="application/json" id="state">'+st+'<\/script>\n<script id="app-js">'+app+'<\/script></body></html>';}
+var saving=false;
+function save(state,msg){if(!ART){toast('Só quem edita esta página pode alistar.');return}if(saving)return;saving=true;toast('Salvando…');
+  ART.publish(buildDoc(state)).then(function(){toast(msg)}).catch(function(e){saving=false;var c=e&&e.code;
+    toast(c==='conflict'?'Outra pessoa salvou ao mesmo tempo. Tente de novo após recarregar.':(c==='not_granted'||c==='not_writer')?'Você não tem permissão para alistar aqui.':'Não deu para salvar agora. Tente de novo.')});}
+
+if(window.claude&&window.claude.use){
+  Promise.all([window.claude.use('user'),window.claude.use('artifact')]).then(function(r){var u=r[0],a=r[1];
+    var can=u&&u.canEdit?u.canEdit():false;Promise.resolve(can).then(function(ok){if(ok&&a){EDIT=true;ART=a;renderChips()}})}).catch(function(){});}
+
+/* ---------- busca ---------- */
+document.getElementById('sf').onsubmit=function(e){e.preventDefault();var q=document.getElementById('q').value.trim();if(!q)return;document.getElementById('q').blur();
+  var nq=norm(q);
+  if(q[0]==='@'||STATE.soldiers.some(function(s){return norm(s.h)===nq||norm(s.h)==='@'+nq})){var s=STATE.soldiers.find(function(s){return norm(s.h)===nq||norm(s.h)==='@'+nq});
+    if(s){var b=BASEKEY[s.uf+'|'+norm(s.c)];flyTo(b.city,9.5);openBase(b);return}toast(q+' ainda não se alistou');return}
+  if(GEO.states[q.toUpperCase()]&&q.length===2){fitState(q.toUpperCase());return}
+  var su=UFS.find(function(u){return norm(GEO.states[u].n)===nq});if(su){fitState(su);return}
+  var p=parseLine(q);var c=p&&p.city;if(!c){var m=CITYLIST.filter(function(x){return x.key.indexOf(nq)===0});c=m.find(function(x){return x.cap})||m[0]}
+  if(!c){toast('Não achei "'+q+'"');return}
+  var b2=BASEKEY[c.uf+'|'+c.key];flyTo(c,9);if(b2)openBase(b2);else toast(c.name+' – '+c.uf+' ainda não tem base. Seja o capitão!')};
+
+/* ---------- câmera ---------- */
+var W=0,H=0,DPR=1,cam={x:px(-53),y:15,s:20},SEL=null,anim=null;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2.5);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);draw()}
+function fitBox(minx,maxx,miny,maxy,instant){var pad=Math.min(W,H)*.12;var top=170,bot=170;var s=Math.min((W-pad*2)/(maxx-minx),(H-top-bot)/(maxy-miny));s=Math.max(4,Math.min(s,1200));
+  var t={x:(minx+maxx)/2,y:(miny+maxy)/2-((top-bot)/2)/s,s:s};if(instant){cam=t;draw()}else go(t)}
+function fitAll(i){fitBox(px(-74),px(-34.8),-5.3,33.8,i)}
+function fitState(u){var c=CENTER[u];var bx=[1e9,-1e9,1e9,-1e9];GEO.states[u].r.forEach(function(r){for(var j=0;j<r.length;j+=2){bx[0]=Math.min(bx[0],px(r[j]));bx[1]=Math.max(bx[1],px(r[j]));bx[2]=Math.min(bx[2],-r[j+1]);bx[3]=Math.max(bx[3],-r[j+1])}});fitBox(bx[0],bx[1],bx[2],bx[3])}
+function flyTo(c,zoomPow){go({x:px(c.lng),y:-c.lat+40/Math.pow(2,zoomPow),s:Math.pow(2,zoomPow)})}
+function go(t){var from={x:cam.x,y:cam.y,s:cam.s},t0=performance.now(),D=matchMedia('(prefers-reduced-motion: reduce)').matches?0:650;
+  anim=function(now){var k=D?Math.min(1,(now-t0)/D):1;var e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;var ls=Math.log(from.s)+(Math.log(t.s)-Math.log(from.s))*e;cam={x:from.x+(t.x-from.x)*e,y:from.y+(t.y-from.y)*e,s:Math.exp(ls)};draw();if(k<1)requestAnimationFrame(anim);else anim=null};requestAnimationFrame(anim)}
+function zoomAt(f,sx,sy){var wx=cam.x+(sx-W/2)/cam.s,wy=cam.y+(sy-H/2)/cam.s;cam.s=Math.max(4,Math.min(cam.s*f,1500));cam.x=wx-(sx-W/2)/cam.s;cam.y=wy-(sy-H/2)/cam.s;draw()}
+document.getElementById('zin').onclick=function(){go({x:cam.x,y:cam.y,s:Math.min(cam.s*2,1500)})};
+document.getElementById('zout').onclick=function(){go({x:cam.x,y:cam.y,s:Math.max(cam.s/2,4)})};
+document.getElementById('zfit').onclick=function(){fitAll()};
+function toScreen(x,y){return [(x-cam.x)*cam.s+W/2,(y-cam.y)*cam.s+H/2]}
+
+/* ---------- gestos ---------- */
+var ptrs={},lastDist=0,moved=0,downAt=null;
+cv.addEventListener('pointerdown',function(e){cv.setPointerCapture(e.pointerId);ptrs[e.pointerId]={x:e.clientX,y:e.clientY};moved=0;downAt={x:e.clientX,y:e.clientY};cv.classList.add('drag');anim=null;
+  var ids=Object.keys(ptrs);if(ids.length===2){var a=ptrs[ids[0]],b=ptrs[ids[1]];lastDist=Math.hypot(a.x-b.x,a.y-b.y)}});
+cv.addEventListener('pointermove',function(e){var p=ptrs[e.pointerId];if(!p)return;var ids=Object.keys(ptrs);
+  if(ids.length===1){cam.x-=(e.clientX-p.x)/cam.s;cam.y-=(e.clientY-p.y)/cam.s;moved+=Math.abs(e.clientX-p.x)+Math.abs(e.clientY-p.y);p.x=e.clientX;p.y=e.clientY;draw()}
+  else if(ids.length===2){p.x=e.clientX;p.y=e.clientY;var a=ptrs[ids[0]],b=ptrs[ids[1]];var d=Math.hypot(a.x-b.x,a.y-b.y);var r=cv.getBoundingClientRect();if(lastDist)zoomAt(d/lastDist,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);lastDist=d;moved+=99}});
+function up(e){var wasTap=moved<8&&Object.keys(ptrs).length===1;delete ptrs[e.pointerId];lastDist=0;cv.classList.remove('drag');if(wasTap&&e.type==='pointerup')tap(e.clientX,e.clientY)}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',function(e){e.preventDefault();var r=cv.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*0.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+var HITS=[];
+function tap(x,y){var r=cv.getBoundingClientRect();x-=r.left;y-=r.top;var best=null,bd=1e9;HITS.forEach(function(h){var d=Math.hypot(h.x-x,h.y-y);if(d<h.r&&d<bd){bd=d;best=h}});if(best){openBase(best.b);return}
+  var wx=cam.x+(x-W/2)/cam.s,wy=cam.y+(y-H/2)/cam.s;ctx.setTransform(1,0,0,1,0,0);for(var i=0;i<UFS.length;i++){if(ctx.isPointInPath(SHAPES[UFS[i]],wx,wy)){var u=UFS[i];toast(GEO.states[u].n+': '+BYUF[u]+' '+(BYUF[u]===1?'soldado':'soldados'));return}}}
+
+/* ---------- camuflagem ---------- */
+function camo(){var c=document.createElement('canvas');c.width=c.height=256;var g=c.getContext('2d');var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  var cols=['rgba(20,24,12,.30)','rgba(150,140,90,.22)','rgba(40,52,24,.32)'];for(var i=0;i<46;i++){g.fillStyle=cols[i%3];var x=rnd()*256,y=rnd()*256,r=10+rnd()*26;
+    for(var dx=-256;dx<=256;dx+=256)for(var dy=-256;dy<=256;dy+=256){g.beginPath();for(var a=0;a<7;a++){var ang=a/7*Math.PI*2,rr=r*(.6+rnd()*.7);var X=x+dx+Math.cos(ang)*rr,Y=y+dy+Math.sin(ang)*rr*.75;a?g.lineTo(X,Y):g.moveTo(X,Y)}g.closePath();g.fill()}}
+  return ctx.createPattern(c,'repeat')}
+var CAMO=camo();
+
+/* ---------- desenho ---------- */
+function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function tent(x,y,sz,col,flag){ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x+sz*.15,y+sz*.08,sz*.75,sz*.2,0,0,7);ctx.fill();
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x-sz*.7,y);ctx.lineTo(x,y-sz*.95);ctx.lineTo(x+sz*.7,y);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.moveTo(x,y-sz*.95);ctx.lineTo(x+sz*.7,y);ctx.lineTo(x,y);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#1b1a0f';ctx.beginPath();ctx.moveTo(x-sz*.16,y);ctx.lineTo(x,y-sz*.42);ctx.lineTo(x+sz*.16,y);ctx.closePath();ctx.fill();
+  if(flag){ctx.strokeStyle='#1b1a0f';ctx.lineWidth=Math.max(1,sz*.07);ctx.beginPath();ctx.moveTo(x,y-sz*.95);ctx.lineTo(x,y-sz*1.75);ctx.stroke();ctx.fillStyle=V('--brass');ctx.beginPath();ctx.moveTo(x,y-sz*1.75);ctx.lineTo(x+sz*.62,y-sz*1.55);ctx.lineTo(x,y-sz*1.35);ctx.closePath();ctx.fill()}}
+function soldier(x,y,sz,cap){ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y,sz*.32,sz*.1,0,0,7);ctx.fill();
+  ctx.fillStyle='#3b4426';ctx.fillRect(x-sz*.18,y-sz*.62,sz*.36,sz*.5);ctx.fillStyle='#2a311b';ctx.fillRect(x-sz*.17,y-sz*.14,sz*.13,sz*.14);ctx.fillRect(x+sz*.04,y-sz*.14,sz*.13,sz*.14);
+  ctx.fillStyle='#d8b48a';ctx.beginPath();ctx.arc(x,y-sz*.74,sz*.14,0,7);ctx.fill();ctx.fillStyle=cap?V('--brass'):'#4b5730';ctx.beginPath();ctx.arc(x,y-sz*.78,sz*.17,Math.PI,0);ctx.fill()}
+var TENTCOL=['#6d7444','#5f6a3b','#7d7550','#56603a'];
+function draw(){if(!W)return;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=V('--night');ctx.fillRect(0,0,W,H);
+  /* grade de coordenadas */
+  ctx.strokeStyle=V('--grid');ctx.lineWidth=1;ctx.fillStyle='rgba(222,206,150,.22)';ctx.font='600 11px '+V('--f-ui');
+  var step=cam.s>140?1:cam.s>45?2:5;var x0=Math.floor((cam.x-W/2/cam.s)/K/step)*step,x1=(cam.x+W/2/cam.s)/K,y0=Math.floor((cam.y-H/2/cam.s)/step)*step,y1=cam.y+H/2/cam.s;
+  for(var g=x0;g<=x1;g+=step){var sx=toScreen(g*K,0)[0];ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx,H);ctx.stroke();ctx.fillText(Math.abs(g)+'°'+(g<0?'O':'L'),sx+3,H-6)}
+  for(var g2=y0;g2<=y1;g2+=step){var sy=toScreen(0,g2)[1];ctx.beginPath();ctx.moveTo(0,sy);ctx.lineTo(W,sy);ctx.stroke();ctx.fillText(Math.abs(g2)+'°'+(g2>0?'S':'N'),4,sy-3)}
+  /* terra */
+  ctx.setTransform(DPR*cam.s,0,0,DPR*cam.s,DPR*(W/2-cam.x*cam.s),DPR*(H/2-cam.y*cam.s));
+  ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=7/cam.s;UFS.forEach(function(u){ctx.stroke(SHAPES[u])});
+  UFS.forEach(function(u){ctx.fillStyle=COLORS[u];ctx.fill(SHAPES[u]);if(!BYUF[u]&&STATE.soldiers.length){ctx.fillStyle='rgba(20,26,18,.35)';ctx.fill(SHAPES[u])}});
+  if(CAMO){CAMO.setTransform&&CAMO.setTransform(new DOMMatrix().scale(1/34));ctx.fillStyle=CAMO;UFS.forEach(function(u){ctx.fill(SHAPES[u])})}
+  ctx.strokeStyle=V('--line');ctx.lineWidth=2.2/cam.s;ctx.setLineDash([7/cam.s,4/cam.s]);UFS.forEach(function(u){ctx.stroke(SHAPES[u])});ctx.setLineDash([]);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  /* siglas dos estados */
+  var stFont=Math.max(14,Math.min(40,cam.s*0.9));
+  if(cam.s<110){ctx.textAlign='center';ctx.textBaseline='middle';UFS.forEach(function(u){var c=CENTER[u],p=toScreen(c.x,c.y);if(p[0]<-60||p[0]>W+60||p[1]<-60||p[1]>H+60)return;
+    var small=['DF','SE','AL','RN','PB','ES','RJ'].indexOf(u)>=0;var fs=small?stFont*.62:stFont;ctx.font=fs+'px '+V('--f-display');ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText(u,p[0],p[1]);ctx.fillStyle='rgba(236,223,179,.6)';ctx.fillText(u,p[0],p[1]);
+    if(BYUF[u]){ctx.font='700 '+Math.max(12,fs*.48)+'px '+V('--f-ui');ctx.strokeText(BYUF[u]+' ⚔',p[0],p[1]+fs*.72);ctx.fillStyle=V('--brass');ctx.fillText(BYUF[u]+' ⚔',p[0],p[1]+fs*.72)}})}
+  /* bases */
+  HITS=[];var boxes=[];var sz=Math.max(5,Math.min(30,cam.s*.09));
+  var order=BASES.slice().sort(function(a,b){return a.city.lat-b.city.lat}).reverse();
+  order.forEach(function(b){var p=toScreen(px(b.city.lng),-b.city.lat);if(p[0]<-80||p[0]>W+80||p[1]<-80||p[1]>H+80)return;var n=b.members.length,shown=Math.min(n,cam.s>300?36:cam.s>120?18:cam.s>50?8:3);
+    var h=hash(b.key);var spread=sz*1.25;var spots=[];for(var i=1;i<shown;i++){var ang=i*2.399+(h%100)/16,rad=spread*Math.sqrt(i)*0.95;spots.push([p[0]+Math.cos(ang)*rad,p[1]+Math.sin(ang)*rad*.62,i])}
+    spots.sort(function(a,b){return a[1]-b[1]});
+    if(b.key===SEL){ctx.strokeStyle=V('--brass');ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.ellipse(p[0],p[1],spread*Math.sqrt(Math.max(shown,2))+sz,(spread*Math.sqrt(Math.max(shown,2))+sz)*.62,0,0,7);ctx.stroke();ctx.setLineDash([])}
+    var drewCap=false;spots.forEach(function(s){if(!drewCap&&s[1]>p[1]){tent(p[0],p[1],sz*1.5,'#5b6337',true);drewCap=true}var i=s[2];if(i%3===2&&cam.s>60)soldier(s[0],s[1],sz*1.1,false);else tent(s[0],s[1],sz,TENTCOL[(h+i)%4],false)});
+    if(!drewCap)tent(p[0],p[1],sz*1.5,'#5b6337',true);
+    if(cam.s>60)soldier(p[0]+sz*1.25,p[1]+sz*.35,sz*1.2,true);
+    HITS.push({x:p[0],y:p[1]-sz*.6,r:Math.max(26,spread*Math.sqrt(shown)+sz),b:b});});
+  /* rótulos (maiores primeiro, sem sobrepor) */
+  ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  BASES.forEach(function(b,idx){if(cam.s<30&&idx>8)return;var p=toScreen(px(b.city.lng),-b.city.lat);if(p[0]<-40||p[0]>W+40||p[1]<0||p[1]>H+40)return;
+    var ty=p[1]-sz*2.6-12;var nf='19px '+V('--f-display'),hf='700 15px '+V('--f-ui');ctx.font=nf;var w1=ctx.measureText(b.city.name).width;ctx.font=hf;var line2='★ '+b.members[0].h+(b.members.length>1?'  ·  '+b.members.length+' soldados':'');var w2=ctx.measureText(line2).width;var w=Math.max(w1,w2)+12;
+    var lx=Math.max(w/2+6,Math.min(W-w/2-6,p[0]));var box=[lx-w/2,ty-20,p[0]+w/2,ty+20];if(boxes.some(function(o){return !(box[2]<o[0]||box[0]>o[2]||box[3]<o[1]||box[1]>o[3])}))return;boxes.push(box);
+    ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.font=nf;ctx.strokeText(b.city.name,lx,ty);ctx.fillStyle=V('--sand');ctx.fillText(b.city.name,lx,ty);
+    ctx.font=hf;ctx.strokeText(line2,lx,ty+17);ctx.fillStyle=V('--brass');ctx.fillText(line2,lx,ty+17)});
+  if(!STATE.soldiers.length&&!anim){ctx.textAlign='center';ctx.font='700 17px '+V('--f-ui');ctx.fillStyle='rgba(236,223,179,.75)';}
+}
+window.addEventListener('resize',resize);
+resize();fitAll(true);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+})();
+</script>
